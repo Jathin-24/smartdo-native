@@ -5,6 +5,7 @@ import { directKeyNames } from '../ai/direct';
 import { SmartDoApi } from '../api/client';
 import { Button, Card, Chip, Dot, SectionTitle } from '../components/ui';
 import { APP_VERSION } from '../config';
+import { ALARMS_CHANNEL_ID } from '../notifications/reminders';
 import { useTasks } from '../state/TaskProvider';
 import { useTheme } from '../theme';
 import type { AiMode, SystemStatus } from '../types';
@@ -35,6 +36,7 @@ export function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null);
+  const [alarmImportance, setAlarmImportance] = useState<number | null>(null);
 
   useEffect(() => setUrl(settings.serverUrl), [settings.serverUrl]);
   useEffect(() => {
@@ -60,6 +62,11 @@ export function SettingsScreen() {
           ),
         )
         .catch(() => setNotifGranted(null));
+      if (Platform.OS === 'android') {
+        Notifications.getNotificationChannelAsync(ALARMS_CHANNEL_ID)
+          .then((channel) => setAlarmImportance(channel?.importance ?? null))
+          .catch(() => setAlarmImportance(null));
+      }
     };
     refresh();
     const sub = AppState.addEventListener('change', (state) => {
@@ -138,6 +145,12 @@ export function SettingsScreen() {
   const askNotifications = async () => {
     const granted = await enableNotifications();
     setNotifGranted(granted);
+    if (granted && Platform.OS === 'android') {
+      const channel = await Notifications.getNotificationChannelAsync(ALARMS_CHANNEL_ID).catch(
+        () => null,
+      );
+      setAlarmImportance(channel?.importance ?? null);
+    }
     setMessage(
       granted
         ? 'Notifications enabled. New tasks will schedule reminders and alarms on this phone.'
@@ -370,6 +383,28 @@ export function SettingsScreen() {
                 : 'Notifications blocked — alarms cannot ring'}
           </Text>
         </View>
+        {Platform.OS === 'android' ? (
+          <View style={styles.row}>
+            <Dot
+              state={
+                alarmImportance === null
+                  ? 'warn'
+                  : alarmImportance >= Notifications.AndroidImportance.HIGH
+                    ? 'ok'
+                    : 'warn'
+              }
+            />
+            <Text style={[styles.rowText, { color: colors.muted }]}>
+              {alarmImportance === null
+                ? 'Alarm channel not created yet — tap Enable notifications'
+                : alarmImportance >= Notifications.AndroidImportance.MAX
+                  ? 'Alarm channel: MAX importance (loud + vibration)'
+                  : alarmImportance >= Notifications.AndroidImportance.HIGH
+                    ? 'Alarm channel: HIGH importance'
+                    : 'Alarm channel importance is low — open notification settings and raise it'}
+            </Text>
+          </View>
+        ) : null}
         <Text style={[styles.body, { color: colors.text }]}>
           Due-time alarms use a high-priority Android channel with sound and vibration. Advance reminders use a normal reminder channel.
         </Text>

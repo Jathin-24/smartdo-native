@@ -29,6 +29,7 @@ import {
 import {
   clearAllTasks,
   deleteTask as deleteTaskRow,
+  getTask,
   initDb,
   insertTask,
   insertTasks,
@@ -315,7 +316,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
 
   const completeTask = useCallback(
     async (id: number): Promise<void> => {
-      const task = tasks.find((item) => item.id === id);
+      const task = tasks.find((item) => item.id === id) ?? (await getTask(id));
       if (!task) return;
       await cancelNotifications(task);
       const now = new Date();
@@ -342,9 +343,11 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
 
   const snoozeTask = useCallback(
     async (id: number, minutes = 10): Promise<void> => {
-      const task = tasks.find((item) => item.id === id);
+      const task = tasks.find((item) => item.id === id) ?? (await getTask(id));
       if (!task) return;
+      const fireAt = new Date(Date.now() + minutes * 60_000);
       const ids = await scheduleSnooze(taskForReminder(task), minutes);
+      await updateTaskRow(id, { dueAt: fireAt.toISOString() }).catch(() => undefined);
       await setNotificationIds(id, ids);
       await refresh();
     },
