@@ -2,6 +2,8 @@
 
 A **fully native** Android app for SmartDo, built with **React Native + Expo (SDK 58, RN 0.88.1, TypeScript)**. It is not a PWA or a WebView wrapper.
 
+**Download:** [latest APK release](https://github.com/Jathin-24/smartdo-native/releases/latest) (debug-signed, sideload only).
+
 Tasks live on the phone in **SQLite**; reminders are **native local notifications** scheduled with `expo-notifications`. AI parsing can either call **free provider APIs directly from the phone** (no laptop or server) or use the optional self-hosted FastAPI backend. If AI is unavailable, capture falls back to the offline rule parser, so tasks and reminders keep working.
 
 ## Features
