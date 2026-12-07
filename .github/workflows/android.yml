@@ -60,10 +60,8 @@ jobs:
           cd android
           ./gradlew assembleRelease
 
-      - name: Upload APK to Release
-        uses: softprops/action-gh-release@v1
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: |
-            android/app/build/outputs/apk/release/app-release.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: smartdo-native-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
