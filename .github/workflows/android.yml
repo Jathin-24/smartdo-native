@@ -28,17 +28,39 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Prebuild Android (expo prebuild)
-        run: npx expo prebuild --platform android
+      - name: Prebuild Android
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Create debug keystore for release signing
+        run: |
+          keytool -genkeypair -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -storepass upload -alias upload -keypass upload -dname "CN=upload, O=upload, C=US"
+
+      - name: Configure signing
+        run: |
+          cat >> android/app/build.gradle << 'EOF'
+          android {
+              signingConfigs {
+                  upload {
+                      storeFile file('upload-keystore.jks')
+                      storePassword 'upload'
+                      keyAlias 'upload'
+                      keyPassword 'upload'
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.upload
+                  }
+              }
+          }
+          EOF
 
       - name: Build Release APK
         run: |
           cd android
           ./gradlew assembleRelease
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
 
-      - name: Upload APK to GitHub Release
+      - name: Upload APK to Release
         uses: softprops/action-gh-release@v1
         with:
           files: |
