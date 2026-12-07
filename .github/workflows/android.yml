@@ -28,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Prebuild Android
+      - name: Prebuild Android (creates android/ folder)
         run: npx expo prebuild --platform android --non-interactive
 
       - name: Create debug keystore for release signing
